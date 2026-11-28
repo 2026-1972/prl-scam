@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153a52">
+  <meta name="description" content="PRL Scan: captura y organización de equipos de trabajo">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>PRL Scan</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="mark">P</div><div><strong>PRL Scan</strong><small>Cuaderno de campo</small></div></div>
+    <span id="saveStatus" class="status">Datos en este dispositivo</span>
+  </header>
+
+  <main>
+    <section id="homeView" class="view">
+      <div class="intro">
+        <p class="eyebrow">GESTIÓN DE VISITAS</p>
+        <h1>Tu trabajo de campo,<br>más sencillo.</h1>
+        <p class="muted">Organiza empresas, centros, departamentos y equipos desde el móvil.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong id="companyCount">0</strong><span>Empresas</span></div>
+        <div class="stat"><strong id="sectionCount">0</strong><span>Departamentos</span></div>
+        <div class="stat"><strong id="equipmentCount">0</strong><span>Equipos</span></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="newCompanyBtn">＋ Nueva empresa</button>
+        <button class="secondary" id="browseBtn">Ver mis empresas</button>
+      </div>
+      <div class="notice"><strong>Importante:</strong> esta primera versión guarda la información en el almacenamiento local de este dispositivo. Todavía no sincroniza ni realiza copias en la nube.</div>
+      <div class="section-head"><h2>Últimas empresas</h2></div>
+      <div id="recentCompanies" class="cards empty">Todavía no has creado ninguna empresa.</div>
+    </section>
+
+    <section id="companiesView" class="view hidden">
+      <div class="page-head"><button class="back" data-home>‹</button><div><p class="eyebrow">ARCHIVO DE TRABAJO</p><h1>Empresas</h1></div></div>
+      <button class="primary full" id="newCompanyBtn2">＋ Añadir empresa</button>
+      <div id="companyList" class="cards"></div>
+    </section>
+
+    <section id="detailView" class="view hidden">
+      <div class="page-head"><button class="back" data-companies>‹</button><div><p class="eyebrow">CENTROS Y DEPARTAMENTOS</p><h1 id="detailTitle">Empresa</h1></div></div>
+      <div class="toolbar">
+        <button class="primary" id="newCenterBtn">＋ Centro</button>
+        <button class="secondary" id="newSectionBtn">＋ Departamento</button>
+      </div>
+      <div id="centerList" class="cards"></div>
+      <div class="section-head"><h2>Departamentos</h2></div>
+      <div id="sectionList" class="cards"></div>
+    </section>
+
+    <section id="equipmentView" class="view hidden">
+      <div class="page-head"><button class="back" data-detail>‹</button><div><p class="eyebrow" id="equipmentContext">DEPARTAMENTO</p><h1 id="equipmentTitle">Equipos</h1></div></div>
+      <button class="primary full" id="newEquipmentBtn">＋ Añadir equipo</button>
+      <div id="equipmentList" class="cards"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-active" data-home><span>⌂</span>Inicio</button>
+    <button data-companies><span>▤</span>Empresas</button>
+    <button id="navAdd"><span>＋</span>Añadir</button>
+  </nav>
+
+  <dialog id="companyDialog">
+    <form method="dialog" id="companyForm">
+      <div class="dialog-head"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Nueva empresa</h2></div><button class="close" value="cancel">×</button></div>
+      <label>Nombre o razón social<input name="name" required autocomplete="organization" placeholder="Nombre de la empresa"></label>
+      <label>CIF/NIF <span class="optional"> (opcional)</span><input name="taxId" placeholder="CIF/NIF"></label>
+      <label>Observaciones <span class="optional">(opcional)</span><textarea name="notes" rows="2" placeholder="Notas generales"></textarea></label>
+      <button class="primary full" value="save">Guardar empresa</button>
+    </form>
+  </dialog>
+
+  <dialog id="centerDialog">
+    <form method="dialog" id="centerForm">
+      <div class="dialog-head"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Centro de trabajo</h2></div><button class="close" value="cancel">×</button></div>
+      <label>Nombre del centro<input name="name" required placeholder="Ej. Planta de producción"></label>
+      <label>Dirección <span class="optional">(opcional)</span><input name="address" placeholder="Dirección"></label>
+      <button class="primary full" value="save">Guardar centro</button>
+    </form>
+  </dialog>
+
+  <dialog id="sectionDialog">
+    <form method="dialog" id="sectionForm">
+      <div class="dialog-head"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Departamento</h2></div><button class="close" value="cancel">×</button></div>
+      <label>Nombre del departamento<input name="name" required placeholder="Ej. Taller, almacén, oficinas…"></label>
+      <label>Centro asociado<select name="centerId" id="sectionCenter"></select></label>
+      <button class="primary full" value="save">Guardar departamento</button>
+    </form>
+  </dialog>
+
+  <dialog id="equipmentDialog">
+    <form method="dialog" id="equipmentForm">
+      <div class="dialog-head"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Equipo de trabajo</h2></div><button class="close" value="cancel">×</button></div>
+      <label>Nombre provisional<input name="name" required placeholder="Ej. Equipo sin identificar"></label>
+      <label>Configuración<select name="configuration"><option value="Simple">Simple</option><option value="Compuesta">Compuesta</option></select></label>
+      <label>Tipo / función <span class="optional">(si se conoce)</span><input name="type" placeholder="Se podrá completar más adelante"></label>
+      <label>Fabricante <span class="optional">(opcional)</span><input name="manufacturer" placeholder="Fabricante"></label>
+      <label>Modelo <span class="optional">(opcional)</span><input name="model" placeholder="Modelo"></label>
+      <label>Número de serie <span class="optional">(opcional)</span><input name="serial" placeholder="Número de serie"></label>
+      <label>Año de fabricación <span class="optional">(opcional)</span><input name="year" inputmode="numeric" placeholder="AAAA"></label>
+      <label>Fotografías de placa y equipo <span class="optional">(puedes añadir varias)</span><input name="photos" id="equipmentPhotos" type="file" accept="image/*" capture="environment" multiple></label>
+      <p class="hint">Las fotografías se guardarán asociadas a esta ficha. En esta versión no se realiza todavía el reconocimiento OCR.</p>
+      <button class="primary full" value="save">Guardar equipo</button>
+    </form>
+  </dialog>
+
+  <dialog id="messageDialog"><div class="dialog-head"><h2 id="messageTitle">Aviso</h2><button class="close" id="closeMessage">×</button></div><p id="messageText"></p></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
