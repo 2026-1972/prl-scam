@@ -26,3 +26,48 @@ $("#discardPhoto").onclick=()=>{pendingPhoto=null;$("#preview").hidden=true;$("#
 async function renderPhotos(){const host=$("#photoList");host.innerHTML="";(currentEquipment?.photos||[]).forEach((p,i)=>{const wrap=document.createElement("div");const img=document.createElement("img");img.src=p.data;img.alt=p.kind;img.title=p.kind;const b=document.createElement("button");b.className="secondary";b.textContent="Quitar";b.onclick=async()=>{if(confirm("¿Quitar esta fotografía?")){currentEquipment.photos.splice(i,1);await put(currentEquipment);renderPhotos();}};wrap.append(img);wrap.append(document.createElement("br"));const t=document.createElement("small");t.textContent=p.kind;wrap.append(t,b);host.append(wrap);});}
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{try{db=await openDB();await render();}catch(e){$("#status").textContent="No se pudo abrir el almacenamiento local: "+e.message;}})();
+
+
+// Copias de seguridad: exportación íntegra e importación mediante combinación por ID.
+function downloadText(filename, content){
+  const blob=new Blob([content],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=filename;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function validBackup(data){
+  return data && data.app==="PRL Scan" && Array.isArray(data.records) &&
+    data.records.every(x=>x && typeof x==="object" && typeof x.id==="string" &&
+      ["company","center","department","equipment"].includes(x.type));
+}
+$("#exportBackup").onclick=async()=>{
+  try{
+    const records=await all();
+    const backup={app:"PRL Scan",backupVersion:1,exportedAt:new Date().toISOString(),records};
+    const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+    downloadText(`PRLScan_copia_${stamp}.json`,JSON.stringify(backup,null,2));
+    $("#backupStatus").textContent=`Copia preparada correctamente: ${records.length} registros.`;
+  }catch(e){
+    $("#backupStatus").textContent="No se pudo crear la copia: "+e.message;
+  }
+};
+$("#importBackupButton").onclick=()=>$("#importBackupFile").click();
+$("#importBackupFile").onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    if(!validBackup(parsed))throw new Error("El archivo no tiene el formato de una copia de PRL Scan válida.");
+    if(!confirm(`La copia contiene ${parsed.records.length} registros. Se añadirán los nuevos y se actualizarán los que tengan el mismo identificador. Los demás datos locales se conservarán. ¿Continuar?`))return;
+    const tx=db.transaction(STORE,"readwrite");
+    const store=tx.objectStore(STORE);
+    for(const record of parsed.records)store.put(record);
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Importación cancelada"));});
+    await render();
+    $("#backupStatus").textContent=`Importación completada: ${parsed.records.length} registros procesados. Los datos locales que no estaban en la copia se han conservado.`;
+  }catch(err){
+    $("#backupStatus").textContent="No se pudo importar la copia: "+err.message;
+  }finally{
+    e.target.value="";
+  }
+};
