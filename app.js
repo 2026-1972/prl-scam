@@ -39,7 +39,7 @@ function downloadText(filename, content){
 function validBackup(data){
   return data && data.app==="PRL Scan" && Array.isArray(data.records) &&
     data.records.every(x=>x && typeof x==="object" && typeof x.id==="string" &&
-      ["company","center","department","equipment"].includes(x.type));
+      ["company","center","department","section","equipment"].includes(x.type));
 }
 $("#exportBackup").onclick=async()=>{
   try{
